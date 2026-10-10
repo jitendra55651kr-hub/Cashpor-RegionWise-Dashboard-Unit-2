@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>m-swasth Team Consultation Dashboard</title>
+    <!-- SheetJS for reading Excel/CSV files -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Tailwind CSS for modern styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0f1f38; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; }
+        .navy-header { background-color: #0f1f38; }
+        .orange-btn { background-color: #ff7a00; transition: all 0.3s ease; }
+        .orange-btn:hover { background-color: #e06b00; }
+        .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2); }
+        .logo-white { filter: brightness(0) invert(1); }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
+
+    <!-- Top Navigation Bar -->
+    <header class="navy-header text-white px-8 py-4 flex flex-wrap justify-between items-center border-b-2 border-blue-800 shadow-lg">
+        <div class="flex items-center space-x-4">
+            <img src="https://m-swasth.in/wp-content/uploads/2022/02/m-swasth-new-logo.png" alt="m-swasth Logo" class="h-10 w-auto bg-transparent logo-white">
+            <span class="text-xs bg-blue-900 px-3 py-1.5 rounded-full border border-blue-600 tracking-wide uppercase font-bold">Region Branch Consultation Report Portal</span>
+        </div>
+        <div class="flex items-center gap-3">
+            <label for="fileUpload" class="orange-btn text-white px-5 py-2.5 rounded-xl cursor-pointer font-extrabold text-sm shadow-md inline-flex items-center gap-2">
+                📁 UPLOAD EXCEL / CSV FILE
+            </label>
+            <input type="file" id="fileUpload" accept=".csv, .xlsx, .xls" class="hidden">
+            <span id="fileNameDisplay" class="text-xs bg-blue-900/90 px-3 py-2 rounded-xl border border-blue-600 text-blue-200 hidden font-bold">No file chosen</span>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 mt-6">
+
+        <!-- Summary KPI Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white text-gray-800 p-5 rounded-xl card-shadow border-t-4 border-orange-500 border-2 border-gray-300">
+                <p class="text-[12px] font-black text-gray-600 uppercase tracking-wider">TOTAL CASES (CONSULTATION)</p>
+                <h3 id="kpiCases" class="text-3xl font-black text-gray-900 mt-2">0</h3>
+            </div>
+            <div class="bg-white text-gray-800 p-5 rounded-xl card-shadow border-t-4 border-blue-600 border-2 border-gray-300">
+                <p class="text-[12px] font-black text-gray-600 uppercase tracking-wider">TOTAL GMEET (VIDEO CALL)</p>
+                <h3 id="kpiGmeet" class="text-3xl font-black text-gray-900 mt-2">0</h3>
+            </div>
+            <div class="bg-white text-gray-800 p-5 rounded-xl card-shadow border-t-4 border-emerald-500 border-2 border-gray-300">
+                <p class="text-[12px] font-black text-gray-600 uppercase tracking-wider">TOTAL CAMP</p>
+                <h3 id="kpiCamp" class="text-3xl font-black text-gray-900 mt-2">0</h3>
+            </div>
+            <div class="bg-white text-gray-800 p-5 rounded-xl card-shadow border-t-4 border-purple-600 border-2 border-gray-300 bg-gradient-to-br from-white to-purple-50">
+                <p class="text-[12px] font-black text-purple-800 uppercase tracking-wider">TOTAL AGENTS</p>
+                <h3 id="kpiAgents" class="text-3xl font-black text-purple-900 mt-2">26</h3>
+                <p class="text-[12px] text-gray-600 font-bold mt-0.5">Active field agents</p>
+            </div>
+        </div>
+
+        <!-- Filters Section -->
+        <div class="bg-white text-gray-800 p-6 rounded-xl card-shadow mb-6 border-2 border-gray-300">
+            <h2 class="text-base font-black text-gray-900 mb-4 flex items-center gap-2">
+                <span class="text-purple-600">⚡</span> Interactive Filters
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-black text-gray-700 uppercase mb-1">DRO / Team Filter</label>
+                    <select id="filterDro" class="w-full border-2 border-gray-400 rounded-lg p-2.5 bg-orange-50/80 font-bold text-orange-950 focus:ring-2 focus:ring-orange-500 text-sm">
+                        <option value="">All DROs (Teams)</option>
+                        <option value="Jitendra">Jitendra</option>
+                        <option value="Ravi">Ravi</option>
+                        <option value="Deepti">Deepti</option>
+                        <option value="Shivam">Shivam</option>
+                        <option value="Ishant">Ishant</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-700 uppercase mb-1">Region Filter</label>
+                    <select id="filterRegion" class="w-full border-2 border-gray-400 rounded-lg p-2.5 bg-gray-50 font-bold text-gray-800 focus:ring-2 focus:ring-orange-500 text-sm">
+                        <option value="">All Regions</option>
+                    </select>
+                </div>
+                <div class="flex items-end">
+                    <button id="resetBtn" class="w-full bg-gray-200 text-gray-800 text-xs font-black px-4 py-2.5 rounded-lg hover:bg-gray-300 uppercase transition-colors border-2 border-gray-400">Reset Filters</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Report Table Section -->
+        <div class="bg-white text-gray-800 rounded-xl card-shadow overflow-hidden border-2 border-gray-800 mb-8">
+            <div class="navy-header text-white px-6 py-3.5 flex justify-between items-center border-b-2 border-blue-800">
+                <h3 class="font-black text-sm tracking-wide uppercase">CASHPOR REGION BRANCH CONSULTATION REPORT</h3>
+                <span id="rowCount" class="text-xs bg-blue-900 px-3 py-1 rounded-full text-blue-200 border border-blue-500 font-bold">Showing 0 rows</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse border-2 border-gray-800 text-center">
+                    <thead class="navy-header text-white sticky top-0 uppercase text-xs tracking-wider border-b-2 border-gray-800">
+                        <tr>
+                            <th class="p-4 border-2 border-gray-800 text-center font-black">DRO</th>
+                            <th class="p-4 border-2 border-gray-800 text-center font-black">Region name</th>
+                            <th class="p-4 border-2 border-gray-800 text-center font-black">gmeet count</th>
+                            <th class="p-4 border-2 border-gray-800 text-center font-black">Total camp</th>
+                            <th class="p-4 border-2 border-gray-800 text-center font-black">Total Gmeet</th>
+                            <th class="p-4 border-2 border-gray-800 text-center font-black">Total cases</th>
+                            <th class="p-4 border-2 border-gray-800 text-center font-black">No. Of Agent</th>
+                            <th class="p-4 border-2 border-gray-800 text-center font-black">Total Gmeet avg. per agent</th>
+                            <th class="p-4 border-2 border-gray-800 text-center font-black">Total Cases avg. per agent</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportTableBody" class="divide-y-2 divide-gray-800 text-base font-bold bg-white text-gray-900">
+                        <!-- Dynamically populated rows -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- High-Tech Team Comparison Section -->
+        <div class="bg-navy-900 bg-[#0f1f38] border-2 border-blue-800 rounded-xl p-6 card-shadow mb-12">
+            <div class="flex items-center justify-between mb-6 pb-3 border-b-2 border-blue-900">
+                <h3 class="text-lg font-black text-orange-400 uppercase tracking-wider flex items-center gap-2">
+                    <span>📊</span> Team Workload & Performance Comparison Matrix
+                </h3>
+                <span class="text-xs bg-blue-900 px-3 py-1 rounded-full text-blue-200 border border-blue-600 font-bold uppercase">Live Load Analysis</span>
+            </div>
+            <div id="teamComparisonContainer" class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <!-- Dynamically populated comparison cards -->
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        let globalRawData = [];
+
+        let customAgentCounts = {
+            "Jitendra": 5,
+            "Ravi": 4,
+            "Deepti": 6,
+            "Shivam": 5,
+            "Ishant": 6
+        };
+
+        const droConfigs = {
+            "Jitendra": { regions: ["BILASPUR", "JASHPUR", "SIWAN"] },
+            "Ravi": { regions: ["CHANDAULI", "GIRIDIH", "SATNA"] },
+            "Deepti": { regions: ["BALLIA", "RAIGARH", "TIKAMGARH"] },
+            "Shivam": { regions: ["KAIMUR ROHTAS", "MADHEPURA", "MUZAFFARPUR", "SARGUJA"] },
+            "Ishant": { regions: ["EAST CHAMPARAN", "MIRZAPUR", "SARAN", "DEOGARH"] }
+        };
+
+        function getValidDroAndRegion(regionName) {
+            if (!regionName) return null;
+            const upperReg = String(regionName).toUpperCase().trim().replace(/[\t\r\n]/g, '');
+            for (let dro in droConfigs) {
+                const matchedReg = droConfigs[dro].regions.find(r => r.toUpperCase() === upperReg || upperReg.includes(r.toUpperCase()) || r.toUpperCase().includes(upperReg));
+                if (matchedReg) {
+                    return { dro: dro, region: matchedReg };
+                }
+            }
+            return null;
+        }
+
+        document.getElementById('fileUpload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const fileDisplay = document.getElementById('fileNameDisplay');
+            fileDisplay.textContent = file.name;
+            fileDisplay.classList.remove('hidden');
+
+            const reader = new FileReader();
+            const fileName = file.name.toLowerCase();
+            
+            if (fileName.endsWith('.csv')) {
+                reader.readAsText(file, 'UTF-8');
+            } else {
+                reader.readAsArrayBuffer(file);
+            }
+
+            reader.onload = function(e) {
+                let workbook;
+                try {
+                    if (fileName.endsWith('.csv')) {
+                        const csvText = e.target.result;
+                        workbook = XLSX.read(csvText, {type: 'string'});
+                    } else {
+                        const data = new Uint8Array(e.target.result);
+                        workbook = XLSX.read(data, {type: 'array'});
+                    }
+                } catch (err) {
+                    alert("File reading error: " + err.message);
+                    return;
+                }
+
+                const firstSheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[firstSheetName];
+                const rawRows = XLSX.utils.sheet_to_json(worksheet, {header: 1});
+                
+                let headerIdx = -1;
+                let regionColIdx = 0;
+                let gmeetColIdx = 9;   
+                let campColIdx = 7;    
+
+                for (let i = 0; i < rawRows.length; i++) {
+                    const row = rawRows[i];
+                    for (let j = 0; j < row.length; j++) {
+                        const cellVal = String(row[j] || '').toLowerCase().trim();
+                        if (cellVal === 'region') {
+                            headerIdx = i;
+                            regionColIdx = j;
+                        }
+                        if (cellVal.includes('clinic_video_consulation') || cellVal === 'video_consulatation' || cellVal.includes('gmeet')) {
+                            gmeetColIdx = j;
+                        }
+                        if (cellVal.includes('camp_consulatation') || cellVal === 'camp') {
+                            campColIdx = j;
+                        }
+                    }
+                    if (headerIdx !== -1) break;
+                }
+
+                if (headerIdx === -1) headerIdx = 4;
+
+                globalRawData = [];
+                
+                for (let i = headerIdx + 1; i < rawRows.length; i++) {
+                    const row = rawRows[i];
+                    if (!row || row.length === 0) continue;
+
+                    const regionVal = row[regionColIdx];
+                    const clinicVideoVal = Number(row[gmeetColIdx]) || 0;
+                    const campConsulVal = Number(row[campColIdx]) || 0;
+
+                    const validInfo = getValidDroAndRegion(regionVal);
+                    if (validInfo) {
+                        globalRawData.push({
+                            Region: validInfo.region,
+                            DRO: validInfo.dro,
+                            ClinicVideo: clinicVideoVal,
+                            CampConsul: campConsulVal
+                        });
+                    }
+                }
+
+                updateDropdowns();
+                renderDashboard();
+            };
+        });
+
+        function updateDropdowns() {
+            const regions = [...new Set(globalRawData.map(d => d.Region))].sort();
+            const selectRegion = document.getElementById('filterRegion');
+            selectRegion.innerHTML = '<option value="">All Regions</option>';
+            regions.forEach(reg => {
+                const opt = document.createElement('option');
+                opt.value = reg;
+                opt.textContent = reg;
+                selectRegion.appendChild(opt);
+            });
+        }
+
+        document.getElementById('filterDro').addEventListener('change', renderDashboard);
+        document.getElementById('filterRegion').addEventListener('change', renderDashboard);
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            document.getElementById('filterDro').value = '';
+            document.getElementById('filterRegion').value = '';
+            renderDashboard();
+        });
+
+        function updateAgentCount(dro, val) {
+            const parsed = parseInt(val);
+            if (!isNaN(parsed) && parsed > 0) {
+                customAgentCounts[dro] = parsed;
+            } else {
+                customAgentCounts[dro] = 1;
+            }
+            renderDashboard();
+        }
+
+        function renderDashboard() {
+            const selectedDro = document.getElementById('filterDro').value;
+            const selectedRegion = document.getElementById('filterRegion').value;
+
+            let droMap = {};
+            Object.keys(droConfigs).forEach(dro => {
+                if (!selectedDro || selectedDro === dro) {
+                    droMap[dro] = { regions: {} };
+                    droConfigs[dro].regions.forEach(reg => {
+                        if (!selectedRegion || selectedRegion === reg) {
+                            droMap[dro].regions[reg] = { clinicVideo: 0, campConsul: 0 };
+                        }
+                    });
+                }
+            });
+
+            globalRawData.forEach(row => {
+                if (droMap[row.DRO] && droMap[row.DRO].regions[row.Region]) {
+                    droMap[row.DRO].regions[row.Region].clinicVideo += row.ClinicVideo;
+                    droMap[row.DRO].regions[row.Region].campConsul += row.CampConsul;
+                }
+            });
+
+            const tbody = document.getElementById('reportTableBody');
+            tbody.innerHTML = '';
+
+            let totalRowsDisplayed = 0;
+            let grandTotalGmeet = 0;
+            let grandTotalCamp = 0;
+            let grandTotalCases = 0;
+
+            const sortedDros = Object.keys(droMap).sort();
+            let teamComparisonHTML = '';
+
+            sortedDros.forEach(dro => {
+                const regKeys = Object.keys(droMap[dro].regions).sort();
+                if (regKeys.length === 0) return;
+
+                let droTotalCamp = 0;
+                let droTotalGmeet = 0; 
+                let agentCount = customAgentCounts[dro] !== undefined ? customAgentCounts[dro] : 5;
+
+                regKeys.forEach(reg => {
+                    droTotalCamp += droMap[dro].regions[reg].campConsul;
+                    droTotalGmeet += droMap[dro].regions[reg].clinicVideo;
+                });
+
+                let droTotalCases = droTotalCamp + droTotalGmeet;
+
+                grandTotalCamp += droTotalCamp;
+                grandTotalGmeet += droTotalGmeet;
+                grandTotalCases += droTotalCases;
+
+                let droGmeetAvgPerAgent = agentCount > 0 ? (droTotalGmeet / agentCount).toFixed(2) : "0.00";
+                let droCasesAvgPerAgent = agentCount > 0 ? (droTotalCases / agentCount).toFixed(2) : "0.00";
+
+                teamComparisonHTML += `
+                    <div class="bg-white text-gray-900 rounded-xl p-4 border-2 border-gray-300 card-shadow relative overflow-hidden flex flex-col justify-between">
+                        <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-orange-500 to-indigo-600"></div>
+                        <div>
+                            <div class="flex justify-between items-center mb-3">
+                                <h4 class="font-black text-base text-gray-900 uppercase">${dro}</h4>
+                                <span class="text-xs bg-purple-100 text-purple-900 px-2 py-0.5 rounded font-black">${agentCount} Agents</span>
+                            </div>
+                            <div class="space-y-1.5 text-xs font-bold text-gray-700 mb-4 border-b pb-3">
+                                <div class="flex justify-between"><span>Gmeet:</span> <span class="font-black text-gray-900">${droTotalGmeet}</span></div>
+                                <div class="flex justify-between"><span>Camp:</span> <span class="font-black text-gray-900">${droTotalCamp}</span></div>
+                                <div class="flex justify-between"><span>Total Cases:</span> <span class="font-black text-gray-900">${droTotalCases}</span></div>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="bg-indigo-50 border border-indigo-200 p-2 rounded-lg text-center">
+                                <p class="text-[10px] font-black text-indigo-700 uppercase">Gmeet Avg / Agent</p>
+                                <p class="text-lg font-black text-indigo-950">${droGmeetAvgPerAgent}</p>
+                            </div>
+                            <div class="bg-purple-50 border border-purple-200 p-2 rounded-lg text-center">
+                                <p class="text-[10px] font-black text-purple-700 uppercase">Cases Avg / Agent</p>
+                                <p class="text-lg font-black text-purple-950">${droCasesAvgPerAgent}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                regKeys.forEach((reg, idx) => {
+                    totalRowsDisplayed++;
+                    const rData = droMap[dro].regions[reg];
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-blue-50 transition-colors border-b-2 border-gray-800 text-gray-900";
+
+                    let droCell = '';
+                    if (idx === 0) {
+                        droCell = `<td rowspan="${regKeys.length}" class="p-4 border-2 border-gray-800 font-black bg-gray-100 text-gray-900 align-middle text-center">${dro}</td>`;
+                    }
+
+                    let summaryCells = '';
+                    if (idx === 0) {
+                        summaryCells = `
+                            <td rowspan="${regKeys.length}" class="p-4 border-2 border-gray-800 font-black bg-gray-100 align-middle text-center">${droTotalCamp}</td>
+                            <td rowspan="${regKeys.length}" class="p-4 border-2 border-gray-800 font-black bg-gray-100 align-middle text-center">${droTotalGmeet}</td>
+                            <td rowspan="${regKeys.length}" class="p-4 border-2 border-gray-800 font-black bg-gray-100 align-middle text-center">${droTotalCases}</td>
+                            <td rowspan="${regKeys.length}" class="p-4 border-2 border-gray-800 font-black bg-gray-100 align-middle text-center">
+                                <input type="number" min="1" value="${agentCount}" onchange="updateAgentCount('${dro}', this.value)" class="w-16 text-center font-black bg-white border-2 border-gray-500 rounded p-1 focus:ring-2 focus:ring-orange-500">
+                            </td>
+                            <td rowspan="${regKeys.length}" class="p-4 border-2 border-gray-800 font-black bg-indigo-100 text-indigo-950 align-middle text-center">${droGmeetAvgPerAgent}</td>
+                            <td rowspan="${regKeys.length}" class="p-4 border-2 border-gray-800 font-black bg-purple-100 text-purple-950 align-middle text-center">${droCasesAvgPerAgent}</td>
+                        `;
+                    }
+
+                    tr.innerHTML = `
+                        ${droCell}
+                        <td class="p-4 border-2 border-gray-800 font-black text-gray-900 text-center">${reg}</td>
+                        <td class="p-4 border-2 border-gray-800 font-mono font-black text-center">${rData.clinicVideo}</td>
+                        ${summaryCells}
+                    `;
+                    tbody.appendChild(tr);
+                });
+            });
+
+            document.getElementById('teamComparisonContainer').innerHTML = teamComparisonHTML;
+
+            document.getElementById('kpiCases').textContent = grandTotalCases.toLocaleString();
+            document.getElementById('kpiGmeet').textContent = grandTotalGmeet.toLocaleString();
+            document.getElementById('kpiCamp').textContent = grandTotalCamp.toLocaleString();
+
+            let totalAgentsCount = Object.keys(droMap).reduce((sum, dro) => sum + (customAgentCounts[dro] !== undefined ? customAgentCounts[dro] : 5), 0);
+            document.getElementById('kpiAgents').textContent = totalAgentsCount;
+
+            let totalGmeetAvgAll = totalAgentsCount > 0 ? (grandTotalGmeet / totalAgentsCount).toFixed(2) : "0.00";
+            let totalCasesAvgAll = totalAgentsCount > 0 ? (grandTotalCases / totalAgentsCount).toFixed(2) : "0.00";
+
+            const totalTr = document.createElement('tr');
+            totalTr.className = "navy-header text-white font-black text-base border-t-4 border-gray-900";
+            totalTr.innerHTML = `
+                <td class="p-4 border-2 border-gray-800 text-center font-black">TOTAL</td>
+                <td class="p-4 border-2 border-gray-800 text-center font-black"></td>
+                <td class="p-4 border-2 border-gray-800 text-center font-black">${grandTotalGmeet}</td>
+                <td class="p-4 border-2 border-gray-800 text-center font-black">${grandTotalCamp}</td>
+                <td class="p-4 border-2 border-gray-800 text-center font-black">${grandTotalGmeet}</td>
+                <td class="p-4 border-2 border-gray-800 text-center font-black">${grandTotalCases}</td>
+                <td class="p-4 border-2 border-gray-800 text-center font-black">${totalAgentsCount}</td>
+                <td class="p-4 border-2 border-gray-800 text-center font-black">${totalGmeetAvgAll}</td>
+                <td class="p-4 border-2 border-gray-800 text-center font-black">${totalCasesAvgAll}</td>
+            `;
+            tbody.appendChild(totalTr);
+
+            document.getElementById('rowCount').textContent = `Showing ${totalRowsDisplayed} regions`;
+        }
+    </script>
+</body>
+</html>
