@@ -3,125 +3,259 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DRO Regionwise Dashboard</title>
+    <title>Dro's Regionwise Report</title>
     <!-- SheetJS for reading Excel/CSV files -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <!-- Tailwind CSS for modern styling -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body { background-color: #0f1f38; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; }
-        .navy-header { background-color: #0f1f38; }
-        .orange-btn { background-color: #ff7a00; transition: all 0.3s ease; }
-        .orange-btn:hover { background-color: #e06b00; }
-        .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2); }
-        .logo-white { filter: brightness(0) invert(1); }
+        /* Matching exact light grey-blue page canvas from image */
+        body {
+            background-color: #f4f7fb;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #111827;
+        }
+        .navy-header {
+            background-color: #0b1936;
+        }
+        /* Exact Hero Banner Gradient & Shadow matching image_6cb300.png */
+        .hero-box {
+            background: linear-gradient(90deg, #061126 0%, #0b1c3d 48%, #163775 100%);
+            border-radius: 14px;
+            box-shadow: 0 10px 25px -5px rgba(6, 17, 38, 0.28), 0 4px 10px -2px rgba(6, 17, 38, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        /* Translucent outer glass capsule around buttons */
+        .upload-pill-wrap {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(6px);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.08);
+        }
+        /* Vibrant Orange Upload Button matching image */
+        .orange-btn {
+            background: linear-gradient(180deg, #ff8811 0%, #ff7300 100%);
+            box-shadow: 0 4px 12px rgba(255, 115, 0, 0.35);
+            transition: all 0.2s ease;
+        }
+        .orange-btn:hover {
+            background: linear-gradient(180deg, #ff962b 0%, #e86800 100%);
+            transform: translateY(-1px);
+        }
+        /* Cyan-bordered status pill matching image */
+        .file-status-pill {
+            background: rgba(14, 34, 68, 0.65);
+            border: 1.5px solid #22b8cf;
+            color: #5ce1e6;
+            box-shadow: 0 0 12px rgba(34, 184, 207, 0.15);
+        }
+        /* Royal Blue Pill Filter Buttons matching image_7a393a.png */
+        .royal-filter-btn {
+            background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 55%, #3b82f6 100%);
+            border: 1.5px solid rgba(147, 197, 253, 0.45);
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(29, 78, 216, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            transition: all 0.2s ease;
+        }
+        .royal-filter-btn:hover {
+            background: linear-gradient(90deg, #2563eb 0%, #3b82f6 55%, #60a5fa 100%);
+            border-color: rgba(191, 219, 254, 0.75);
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+            transform: translateY(-1px);
+        }
+        .royal-filter-btn:focus-within,
+        .royal-filter-btn.is-active {
+            background: linear-gradient(90deg, #1e40af 0%, #2563eb 55%, #3b82f6 100%);
+            border-color: #93c5fd;
+            box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.45), 0 8px 20px rgba(29, 78, 216, 0.55);
+        }
+        .royal-filter-select {
+            background: transparent;
+            color: #ffffff;
+            border: none;
+            outline: none;
+            cursor: pointer;
+        }
+        .royal-filter-select option {
+            background-color: #0b1936;
+            color: #ffffff;
+            font-weight: 700;
+        }
+        .kpi-card {
+            background: #ffffff;
+            color: #111827;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            border-top: 4px solid #163775;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
+        }
+        .card-shadow {
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+        }
+        .logo-white {
+            filter: brightness(0) invert(1);
+        }
+        /* Hide number input arrows for a clean pill look */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
     </style>
 </head>
 <body class="min-h-screen pb-12">
 
     <!-- Top Navigation Bar -->
-    <header class="navy-header text-white px-8 py-4 flex flex-wrap justify-between items-center border-b-2 border-blue-800 shadow-lg">
+    <header class="navy-header text-white px-6 md:px-8 py-3.5 flex flex-wrap justify-between items-center border-b border-blue-900/60 shadow-md">
         <div class="flex items-center space-x-4">
-            <img src="https://m-swasth.in/wp-content/uploads/2022/02/m-swasth-new-logo.png" alt="m-swasth Logo" class="h-10 w-auto bg-transparent logo-white">
-            <span class="text-xs bg-blue-900 px-3 py-1.5 rounded-full border border-blue-600 tracking-wide uppercase font-bold">Region Branch Consultation Report Portal</span>
+            <img src="https://m-swasth.in/wp-content/uploads/2022/02/m-swasth-new-logo.png" alt="m-swasth Logo" class="h-9 w-auto bg-transparent logo-white">
         </div>
         <div class="flex items-center gap-3">
-            <label for="fileUpload" class="orange-btn text-white px-5 py-2.5 rounded-xl cursor-pointer font-extrabold text-sm shadow-md inline-flex items-center gap-2">
-                📁 UPLOAD EXCEL / CSV FILE
-            </label>
-            <input type="file" id="fileUpload" accept=".csv, .xlsx, .xls" class="hidden">
-            <span id="fileNameDisplay" class="text-xs bg-blue-900/90 px-3 py-2 rounded-xl border border-blue-600 text-blue-200 hidden font-bold">No file chosen</span>
+            <a href="#" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;" class="orange-btn text-white px-4 py-2 rounded-lg font-extrabold text-xs tracking-wide uppercase inline-flex items-center gap-1.5">
+                <span>🏠</span> RETURN TO HOME
+            </a>
+            <span id="liveClock" class="text-xs bg-blue-950/90 px-3.5 py-2 rounded-lg border border-blue-700/60 text-blue-200 font-mono font-bold tracking-wider inline-flex items-center gap-1.5">
+                <span>🕒</span> <span id="clockText">--:--:--</span>
+            </span>
         </div>
     </header>
 
     <!-- Main Container -->
     <main class="max-w-7xl mx-auto px-4 mt-6">
 
-        <!-- Summary KPI Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-            <div class="bg-white text-gray-800 p-5 rounded-xl card-shadow border-t-4 border-orange-500 border-2 border-gray-300">
-                <p class="text-[12px] font-black text-gray-600 uppercase tracking-wider">TOTAL CASES (CONSULTATION)</p>
-                <h3 id="kpiCases" class="text-3xl font-black text-gray-900 mt-2">0</h3>
+        <!-- Title & Upload Hero Box -->
+        <section class="hero-box px-6 py-8 md:py-10 mb-6 text-center">
+            <h1 class="text-2xl md:text-[32px] font-black tracking-wide uppercase text-white mb-5 drop-shadow-sm">
+                DRO'S REGIONWISE REPORT
+            </h1>
+            <div class="inline-flex flex-wrap items-center justify-center gap-3 upload-pill-wrap p-2 rounded-full">
+                <label for="fileUpload" class="orange-btn text-white px-5 py-2.5 rounded-full cursor-pointer font-extrabold text-xs md:text-sm tracking-wide uppercase inline-flex items-center gap-2">
+                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                        <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+                    </svg>
+                    <span>UPLOAD EXCEL / CSV FILE</span>
+                </label>
+                <input type="file" id="fileUpload" accept=".csv, .xlsx, .xls" class="hidden">
+                <span id="fileNameDisplay" class="file-status-pill text-xs md:text-sm px-4 py-2 rounded-full font-semibold inline-flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399] inline-block"></span>
+                    <span id="fileNameLabel">No file chosen</span>
+                </span>
             </div>
-            <div class="bg-white text-gray-800 p-5 rounded-xl card-shadow border-t-4 border-blue-600 border-2 border-gray-300">
-                <p class="text-[12px] font-black text-gray-600 uppercase tracking-wider">TOTAL GMEET (VIDEO CALL)</p>
-                <h3 id="kpiGmeet" class="text-3xl font-black text-gray-900 mt-2">0</h3>
-            </div>
-            <div class="bg-white text-gray-800 p-5 rounded-xl card-shadow border-t-4 border-emerald-500 border-2 border-gray-300">
-                <p class="text-[12px] font-black text-gray-600 uppercase tracking-wider">TOTAL CAMP</p>
-                <h3 id="kpiCamp" class="text-3xl font-black text-gray-900 mt-2">0</h3>
-            </div>
-            <div class="bg-white text-gray-800 p-5 rounded-xl card-shadow border-t-4 border-purple-600 border-2 border-gray-300 bg-gradient-to-br from-white to-purple-50">
-                <p class="text-[12px] font-black text-purple-800 uppercase tracking-wider">TOTAL AGENTS</p>
-                <h3 id="kpiAgents" class="text-3xl font-black text-purple-900 mt-2">26</h3>
-                <p class="text-[12px] text-gray-600 font-bold mt-0.5">Active field agents</p>
-            </div>
-        </div>
 
-        <!-- Filters Section -->
-        <div class="bg-white text-gray-800 p-6 rounded-xl card-shadow mb-6 border-2 border-gray-300">
-            <h2 class="text-base font-black text-gray-900 mb-4 flex items-center gap-2">
-                <span class="text-purple-600">⚡</span> Interactive Filters
-            </h2>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                    <label class="block text-xs font-black text-gray-700 uppercase mb-1">DRO / Team Filter</label>
-                    <select id="filterDro" class="w-full border-2 border-gray-400 rounded-lg p-2.5 bg-orange-50/80 font-bold text-orange-950 focus:ring-2 focus:ring-orange-500 text-sm">
-                        <option value="">All DROs (Teams)</option>
-                        <option value="Jitendra">Jitendra</option>
-                        <option value="Ravi">Ravi</option>
-                        <option value="Deepti">Deepti</option>
-                        <option value="Shivam">Shivam</option>
-                        <option value="Ishant">Ishant</option>
-                    </select>
+            <!-- 3 Royal Blue Pill Filter Controls matching image_7a393a.png -->
+            <div class="mt-6 max-w-4xl mx-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-center">
+                    <!-- 1. All DROs Filter Pill -->
+                    <div id="droPillWrap" class="royal-filter-btn relative rounded-full px-4 py-2.5 flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4 shrink-0 fill-current text-white/95" viewBox="0 0 24 24">
+                            <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                        </svg>
+                        <select id="filterDro" aria-label="DRO / Team Filter" class="royal-filter-select text-xs md:text-sm font-black uppercase tracking-wide pr-5 appearance-none text-center">
+                            <option value="">ALL DROs</option>
+                            <option value="Jitendra">Jitendra</option>
+                            <option value="Ravi">Ravi</option>
+                            <option value="Deepti">Deepti</option>
+                            <option value="Shivam">Shivam</option>
+                            <option value="Ishant">Ishant</option>
+                        </select>
+                        <span class="pointer-events-none text-[10px] font-black text-blue-100">▼</span>
+                    </div>
+
+                    <!-- 2. All Regions Filter Pill -->
+                    <div id="regionPillWrap" class="royal-filter-btn relative rounded-full px-4 py-2.5 flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4 shrink-0 fill-current text-white/95" viewBox="0 0 24 24">
+                            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+                        </svg>
+                        <select id="filterRegion" aria-label="Region Filter" class="royal-filter-select text-xs md:text-sm font-black uppercase tracking-wide pr-5 appearance-none text-center">
+                            <option value="">ALL REGIONS</option>
+                        </select>
+                        <span class="pointer-events-none text-[10px] font-black text-blue-100">▼</span>
+                    </div>
+
+                    <!-- 3. Reset Filter Pill Button -->
+                    <button type="button" id="resetBtn" class="royal-filter-btn w-full rounded-full py-2.5 px-5 text-xs md:text-sm font-black uppercase tracking-wide inline-flex items-center justify-center gap-2 cursor-pointer">
+                        <svg class="w-4 h-4 shrink-0 fill-current text-white/95" viewBox="0 0 24 24">
+                            <path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                        </svg>
+                        <span>RESET FILTER</span>
+                    </button>
                 </div>
-                <div>
-                    <label class="block text-xs font-black text-gray-700 uppercase mb-1">Region Filter</label>
-                    <select id="filterRegion" class="w-full border-2 border-gray-400 rounded-lg p-2.5 bg-gray-50 font-bold text-gray-800 focus:ring-2 focus:ring-orange-500 text-sm">
-                        <option value="">All Regions</option>
-                    </select>
-                </div>
-                <div class="flex items-end">
-                    <button id="resetBtn" class="w-full bg-gray-200 text-gray-800 text-xs font-black px-4 py-2.5 rounded-lg hover:bg-gray-300 uppercase transition-colors border-2 border-gray-400">Reset Filters</button>
-                </div>
+            </div>
+        </section>
+
+        <!-- Summary KPI Score Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="kpi-card px-5 py-5 text-center flex flex-col items-center justify-center">
+                <p class="text-[11px] font-black text-gray-500 uppercase tracking-wider leading-snug">TOTAL CASES (CONSULTATION)</p>
+                <h3 id="kpiCases" class="text-3xl md:text-4xl font-black text-gray-900 mt-2 tracking-tight">0</h3>
+            </div>
+            <div class="kpi-card px-5 py-5 text-center flex flex-col items-center justify-center">
+                <p class="text-[11px] font-black text-gray-500 uppercase tracking-wider leading-snug">TOTAL GMEET (VIDEO CALL)</p>
+                <h3 id="kpiGmeet" class="text-3xl md:text-4xl font-black text-gray-900 mt-2 tracking-tight">0</h3>
+            </div>
+            <div class="kpi-card px-5 py-5 text-center flex flex-col items-center justify-center">
+                <p class="text-[11px] font-black text-gray-500 uppercase tracking-wider leading-snug">TOTAL CAMP</p>
+                <h3 id="kpiCamp" class="text-3xl md:text-4xl font-black text-gray-900 mt-2 tracking-tight">0</h3>
+            </div>
+            <div class="kpi-card px-5 py-5 text-center flex flex-col items-center justify-center">
+                <p class="text-[11px] font-black text-gray-500 uppercase tracking-wider leading-snug">TOTAL AGENTS</p>
+                <h3 id="kpiAgents" class="text-3xl md:text-4xl font-black text-gray-900 mt-2 tracking-tight">26</h3>
             </div>
         </div>
 
         <!-- Report Table Section -->
-        <div class="bg-white text-gray-800 rounded-xl card-shadow overflow-hidden border-2 border-gray-800 mb-8">
-            <div class="navy-header text-white px-6 py-3.5 flex justify-between items-center border-b-2 border-blue-800">
+        <div class="bg-white text-gray-800 rounded-xl card-shadow overflow-hidden border border-gray-300 mb-8">
+            <div class="hero-box text-white px-6 py-3.5 flex flex-wrap justify-between items-center gap-3 rounded-none border-0">
                 <h3 class="font-black text-sm tracking-wide uppercase">CASHPOR REGION BRANCH CONSULTATION REPORT</h3>
-                <span id="rowCount" class="text-xs bg-blue-900 px-3 py-1 rounded-full text-blue-200 border border-blue-500 font-bold">Showing 0 rows</span>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <label for="workingDaysInput" class="orange-btn text-white text-xs px-3.5 py-1.5 rounded-full font-extrabold inline-flex items-center gap-1.5 cursor-pointer">
+                        <span>NO. OF WORKING DAYS:</span>
+                        <input
+                            type="number"
+                            id="workingDaysInput"
+                            min="1"
+                            step="1"
+                            value="1"
+                            oninput="updateWorkingDays(this.value)"
+                            class="w-11 text-center font-black bg-white text-gray-900 rounded-full px-1.5 py-0.5 text-xs focus:outline-none focus:ring-2 focus:ring-yellow-200"
+                        >
+                    </label>
+                    <span id="rowCount" class="file-status-pill text-xs px-3.5 py-1.5 rounded-full font-bold">Showing 0 regions</span>
+                </div>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full border-collapse border-2 border-gray-800 text-center">
-                    <thead class="navy-header text-white sticky top-0 uppercase text-xs tracking-wider border-b-2 border-gray-800">
+                <table class="w-full border-collapse border border-gray-300 text-center">
+                    <thead class="navy-header text-white sticky top-0 uppercase text-xs tracking-wider border-b-2 border-gray-400">
                         <tr>
-                            <th class="p-4 border-2 border-gray-800 text-center font-black">DRO</th>
-                            <th class="p-4 border-2 border-gray-800 text-center font-black">Region name</th>
-                            <th class="p-4 border-2 border-gray-800 text-center font-black">gmeet count</th>
-                            <th class="p-4 border-2 border-gray-800 text-center font-black">Total camp</th>
-                            <th class="p-4 border-2 border-gray-800 text-center font-black">Total Gmeet</th>
-                            <th class="p-4 border-2 border-gray-800 text-center font-black">Total cases</th>
-                            <th class="p-4 border-2 border-gray-800 text-center font-black">No. Of Agent</th>
-                            <th class="p-4 border-2 border-gray-800 text-center font-black">Total Gmeet avg. per agent</th>
-                            <th class="p-4 border-2 border-gray-800 text-center font-black">Total Cases avg. per agent</th>
+                            <th class="p-4 border border-slate-600 text-center font-black">DRO</th>
+                            <th class="p-4 border border-slate-600 text-center font-black">Region name</th>
+                            <th class="p-4 border border-slate-600 text-center font-black">camp count</th>
+                            <th class="p-4 border border-slate-600 text-center font-black">gmeet count</th>
+                            <th class="p-4 border border-slate-600 text-center font-black">Total camp</th>
+                            <th class="p-4 border border-slate-600 text-center font-black">Total Gmeet</th>
+                            <th class="p-4 border border-slate-600 text-center font-black">Total cases</th>
+                            <th class="p-4 border border-slate-600 text-center font-black">No. Of Agent</th>
+                            <th class="p-4 border border-slate-600 text-center font-black">Total Gmeet avg. per agent</th>
+                            <th class="p-4 border border-slate-600 text-center font-black">Total Cases avg. per agent</th>
                         </tr>
                     </thead>
-                    <tbody id="reportTableBody" class="divide-y-2 divide-gray-800 text-base font-bold bg-white text-gray-900">
+                    <tbody id="reportTableBody" class="divide-y divide-gray-300 text-base font-bold bg-white text-gray-900">
                         <!-- Dynamically populated rows -->
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <!-- High-Tech Team Comparison Section -->
-        <div class="bg-navy-900 bg-[#0f1f38] border-2 border-blue-800 rounded-xl p-6 card-shadow mb-12">
-            <div class="flex items-center justify-between mb-6 pb-3 border-b-2 border-blue-900">
-                <h3 class="text-lg font-black text-orange-400 uppercase tracking-wider flex items-center gap-2">
-                    <span>📊</span> Team Workload & Performance Comparison Matrix
+        <!-- Team Comparison Section -->
+        <div class="hero-box p-6 mb-12">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-6 pb-3 border-b border-blue-400/20">
+                <h3 class="text-lg font-black text-white uppercase tracking-wider flex items-center gap-2">
+                    <span class="text-orange-400">📊</span> Team Workload & Performance Comparison Matrix
                 </h3>
-                <span class="text-xs bg-blue-900 px-3 py-1 rounded-full text-blue-200 border border-blue-600 font-bold uppercase">Live Load Analysis</span>
+                <span class="file-status-pill text-xs px-3.5 py-1 rounded-full font-bold uppercase">Live Load Analysis</span>
             </div>
             <div id="teamComparisonContainer" class="grid grid-cols-1 md:grid-cols-5 gap-4">
                 <!-- Dynamically populated comparison cards -->
@@ -131,7 +265,18 @@
     </main>
 
     <script>
+        function updateClock() {
+            const now = new Date();
+            const clockEl = document.getElementById('clockText');
+            if (clockEl) {
+                clockEl.textContent = now.toLocaleTimeString('en-US', { hour12: true });
+            }
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+
         let globalRawData = [];
+        let workingDays = 1;
 
         let customAgentCounts = {
             "Jitendra": 5,
@@ -149,6 +294,13 @@
             "Ishant": { regions: ["EAST CHAMPARAN", "MIRZAPUR", "SARAN", "DEOGARH"] }
         };
 
+        function syncFilterPillStates() {
+            const droVal = document.getElementById('filterDro').value;
+            const regVal = document.getElementById('filterRegion').value;
+            document.getElementById('droPillWrap').classList.toggle('is-active', Boolean(droVal));
+            document.getElementById('regionPillWrap').classList.toggle('is-active', Boolean(regVal));
+        }
+
         function getValidDroAndRegion(regionName) {
             if (!regionName) return null;
             const upperReg = String(regionName).toUpperCase().trim().replace(/[\t\r\n]/g, '');
@@ -165,13 +317,11 @@
             const file = e.target.files[0];
             if (!file) return;
 
-            const fileDisplay = document.getElementById('fileNameDisplay');
-            fileDisplay.textContent = file.name;
-            fileDisplay.classList.remove('hidden');
+            document.getElementById('fileNameLabel').textContent = file.name;
 
             const reader = new FileReader();
             const fileName = file.name.toLowerCase();
-            
+
             if (fileName.endsWith('.csv')) {
                 reader.readAsText(file, 'UTF-8');
             } else {
@@ -196,11 +346,11 @@
                 const firstSheetName = workbook.SheetNames[0];
                 const worksheet = workbook.Sheets[firstSheetName];
                 const rawRows = XLSX.utils.sheet_to_json(worksheet, {header: 1});
-                
+
                 let headerIdx = -1;
                 let regionColIdx = 0;
-                let gmeetColIdx = 9;   
-                let campColIdx = 7;    
+                let gmeetColIdx = 9;
+                let campColIdx = 7;
 
                 for (let i = 0; i < rawRows.length; i++) {
                     const row = rawRows[i];
@@ -213,7 +363,7 @@
                         if (cellVal.includes('clinic_video_consulation') || cellVal === 'video_consulatation' || cellVal.includes('gmeet')) {
                             gmeetColIdx = j;
                         }
-                        if (cellVal.includes('camp_consulatation') || cellVal === 'camp') {
+                        if (cellVal.includes('camp_consulatation') || cellVal.includes('camp_consultation') || cellVal === 'camp') {
                             campColIdx = j;
                         }
                     }
@@ -223,7 +373,7 @@
                 if (headerIdx === -1) headerIdx = 4;
 
                 globalRawData = [];
-                
+
                 for (let i = headerIdx + 1; i < rawRows.length; i++) {
                     const row = rawRows[i];
                     if (!row || row.length === 0) continue;
@@ -248,26 +398,68 @@
             };
         });
 
-        function updateDropdowns() {
-            const regions = [...new Set(globalRawData.map(d => d.Region))].sort();
+        function populateRegionDropdown(droFilter = '') {
             const selectRegion = document.getElementById('filterRegion');
-            selectRegion.innerHTML = '<option value="">All Regions</option>';
-            regions.forEach(reg => {
+            const currentVal = selectRegion.value;
+
+            let regionPool = [];
+            if (droFilter && droConfigs[droFilter]) {
+                regionPool = [...droConfigs[droFilter].regions];
+            } else {
+                const rawRegions = globalRawData.map(d => d.Region);
+                const configRegions = Object.values(droConfigs).flatMap(c => c.regions);
+                regionPool = [...new Set([...rawRegions, ...configRegions])];
+            }
+
+            regionPool.sort();
+            selectRegion.innerHTML = '<option value="">ALL REGIONS</option>';
+            regionPool.forEach(reg => {
                 const opt = document.createElement('option');
                 opt.value = reg;
                 opt.textContent = reg;
                 selectRegion.appendChild(opt);
             });
+
+            if (currentVal && regionPool.includes(currentVal)) {
+                selectRegion.value = currentVal;
+            } else {
+                selectRegion.value = '';
+            }
+            syncFilterPillStates();
         }
 
-        document.getElementById('filterDro').addEventListener('change', renderDashboard);
-        document.getElementById('filterRegion').addEventListener('change', renderDashboard);
+        function updateDropdowns() {
+            const selectedDro = document.getElementById('filterDro').value;
+            populateRegionDropdown(selectedDro);
+        }
+
+        document.getElementById('filterDro').addEventListener('change', function() {
+            populateRegionDropdown(this.value);
+            renderDashboard();
+        });
+
+        document.getElementById('filterRegion').addEventListener('change', function() {
+            syncFilterPillStates();
+            renderDashboard();
+        });
 
         document.getElementById('resetBtn').addEventListener('click', () => {
             document.getElementById('filterDro').value = '';
+            populateRegionDropdown('');
             document.getElementById('filterRegion').value = '';
+            syncFilterPillStates();
             renderDashboard();
         });
+
+        function updateWorkingDays(val) {
+            const parsed = parseFloat(val);
+            if (!isNaN(parsed) && parsed > 0) {
+                workingDays = parsed;
+            } else {
+                workingDays = 1;
+            }
+            renderDashboard();
+        }
 
         function updateAgentCount(dro, val) {
             const parsed = parseInt(val);
@@ -282,6 +474,7 @@
         function renderDashboard() {
             const selectedDro = document.getElementById('filterDro').value;
             const selectedRegion = document.getElementById('filterRegion').value;
+            const activeDays = workingDays > 0 ? workingDays : 1;
 
             let droMap = {};
             Object.keys(droConfigs).forEach(dro => {
@@ -318,7 +511,7 @@
                 if (regKeys.length === 0) return;
 
                 let droTotalCamp = 0;
-                let droTotalGmeet = 0; 
+                let droTotalGmeet = 0;
                 let agentCount = customAgentCounts[dro] !== undefined ? customAgentCounts[dro] : 5;
 
                 regKeys.forEach(reg => {
@@ -332,31 +525,31 @@
                 grandTotalGmeet += droTotalGmeet;
                 grandTotalCases += droTotalCases;
 
-                let droGmeetAvgPerAgent = agentCount > 0 ? (droTotalGmeet / agentCount).toFixed(2) : "0.00";
-                let droCasesAvgPerAgent = agentCount > 0 ? (droTotalCases / agentCount).toFixed(2) : "0.00";
+                let droGmeetAvgPerAgent = agentCount > 0 ? (droTotalGmeet / agentCount / activeDays).toFixed(2) : "0.00";
+                let droCasesAvgPerAgent = agentCount > 0 ? (droTotalCases / agentCount / activeDays).toFixed(2) : "0.00";
 
                 teamComparisonHTML += `
-                    <div class="bg-white text-gray-900 rounded-xl p-4 border-2 border-gray-300 card-shadow relative overflow-hidden flex flex-col justify-between">
-                        <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-orange-500 to-indigo-600"></div>
+                    <div class="bg-white text-gray-900 rounded-xl p-4 border border-slate-200 card-shadow relative overflow-hidden flex flex-col justify-between">
+                        <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#ff7a00] to-[#163775]"></div>
                         <div>
-                            <div class="flex justify-between items-center mb-3">
+                            <div class="flex justify-between items-center mb-3 mt-1">
                                 <h4 class="font-black text-base text-gray-900 uppercase">${dro}</h4>
-                                <span class="text-xs bg-purple-100 text-purple-900 px-2 py-0.5 rounded font-black">${agentCount} Agents</span>
+                                <span class="text-xs bg-blue-50 text-[#163775] border border-blue-200 px-2.5 py-0.5 rounded-full font-black">${agentCount} Agents</span>
                             </div>
-                            <div class="space-y-1.5 text-xs font-bold text-gray-700 mb-4 border-b pb-3">
+                            <div class="space-y-1.5 text-xs font-bold text-gray-600 mb-4 border-b border-gray-200 pb-3">
                                 <div class="flex justify-between"><span>Gmeet:</span> <span class="font-black text-gray-900">${droTotalGmeet}</span></div>
                                 <div class="flex justify-between"><span>Camp:</span> <span class="font-black text-gray-900">${droTotalCamp}</span></div>
                                 <div class="flex justify-between"><span>Total Cases:</span> <span class="font-black text-gray-900">${droTotalCases}</span></div>
                             </div>
                         </div>
                         <div class="space-y-2">
-                            <div class="bg-indigo-50 border border-indigo-200 p-2 rounded-lg text-center">
-                                <p class="text-[10px] font-black text-indigo-700 uppercase">Gmeet Avg / Agent</p>
-                                <p class="text-lg font-black text-indigo-950">${droGmeetAvgPerAgent}</p>
+                            <div class="bg-sky-50 border border-sky-200 p-2 rounded-lg text-center">
+                                <p class="text-[10px] font-black text-sky-800 uppercase">Gmeet Avg / Agent (${activeDays}d)</p>
+                                <p class="text-lg font-black text-sky-950">${droGmeetAvgPerAgent}</p>
                             </div>
-                            <div class="bg-purple-50 border border-purple-200 p-2 rounded-lg text-center">
-                                <p class="text-[10px] font-black text-purple-700 uppercase">Cases Avg / Agent</p>
-                                <p class="text-lg font-black text-purple-950">${droCasesAvgPerAgent}</p>
+                            <div class="bg-orange-50 border border-orange-200 p-2 rounded-lg text-center">
+                                <p class="text-[10px] font-black text-orange-800 uppercase">Cases Avg / Agent (${activeDays}d)</p>
+                                <p class="text-lg font-black text-orange-950">${droCasesAvgPerAgent}</p>
                             </div>
                         </div>
                     </div>
@@ -366,31 +559,32 @@
                     totalRowsDisplayed++;
                     const rData = droMap[dro].regions[reg];
                     const tr = document.createElement('tr');
-                    tr.className = "hover:bg-blue-50 transition-colors border-b-2 border-gray-800 text-gray-900";
+                    tr.className = "hover:bg-blue-50/60 transition-colors border-b border-gray-300 text-gray-900";
 
                     let droCell = '';
                     if (idx === 0) {
-                        droCell = `<td rowspan="${regKeys.length}" class="p-4 border-2 border-gray-800 font-black bg-gray-100 text-gray-900 align-middle text-center">${dro}</td>`;
+                        droCell = `<td rowspan="${regKeys.length}" class="p-4 border border-gray-300 font-black bg-slate-50 text-gray-900 align-middle text-center">${dro}</td>`;
                     }
 
                     let summaryCells = '';
                     if (idx === 0) {
                         summaryCells = `
-                            <td rowspan="${regKeys.length}" class="p-4 border-2 border-gray-800 font-black bg-gray-100 align-middle text-center">${droTotalCamp}</td>
-                            <td rowspan="${regKeys.length}" class="p-4 border-2 border-gray-800 font-black bg-gray-100 align-middle text-center">${droTotalGmeet}</td>
-                            <td rowspan="${regKeys.length}" class="p-4 border-2 border-gray-800 font-black bg-gray-100 align-middle text-center">${droTotalCases}</td>
-                            <td rowspan="${regKeys.length}" class="p-4 border-2 border-gray-800 font-black bg-gray-100 align-middle text-center">
-                                <input type="number" min="1" value="${agentCount}" onchange="updateAgentCount('${dro}', this.value)" class="w-16 text-center font-black bg-white border-2 border-gray-500 rounded p-1 focus:ring-2 focus:ring-orange-500">
+                            <td rowspan="${regKeys.length}" class="p-4 border border-gray-300 font-black bg-slate-50 align-middle text-center">${droTotalCamp}</td>
+                            <td rowspan="${regKeys.length}" class="p-4 border border-gray-300 font-black bg-slate-50 align-middle text-center">${droTotalGmeet}</td>
+                            <td rowspan="${regKeys.length}" class="p-4 border border-gray-300 font-black bg-slate-50 align-middle text-center">${droTotalCases}</td>
+                            <td rowspan="${regKeys.length}" class="p-4 border border-gray-300 font-black bg-slate-50 align-middle text-center">
+                                <input type="number" min="1" value="${agentCount}" onchange="updateAgentCount('${dro}', this.value)" class="w-16 text-center font-black bg-white border border-gray-400 rounded-lg p-1 focus:ring-2 focus:ring-orange-500 focus:outline-none">
                             </td>
-                            <td rowspan="${regKeys.length}" class="p-4 border-2 border-gray-800 font-black bg-indigo-100 text-indigo-950 align-middle text-center">${droGmeetAvgPerAgent}</td>
-                            <td rowspan="${regKeys.length}" class="p-4 border-2 border-gray-800 font-black bg-purple-100 text-purple-950 align-middle text-center">${droCasesAvgPerAgent}</td>
+                            <td rowspan="${regKeys.length}" class="p-4 border border-gray-300 font-black bg-sky-50 text-sky-950 align-middle text-center">${droGmeetAvgPerAgent}</td>
+                            <td rowspan="${regKeys.length}" class="p-4 border border-gray-300 font-black bg-orange-50 text-orange-950 align-middle text-center">${droCasesAvgPerAgent}</td>
                         `;
                     }
 
                     tr.innerHTML = `
                         ${droCell}
-                        <td class="p-4 border-2 border-gray-800 font-black text-gray-900 text-center">${reg}</td>
-                        <td class="p-4 border-2 border-gray-800 font-mono font-black text-center">${rData.clinicVideo}</td>
+                        <td class="p-4 border border-gray-300 font-black text-gray-900 text-center">${reg}</td>
+                        <td class="p-4 border border-gray-300 font-mono font-black text-center">${rData.campConsul}</td>
+                        <td class="p-4 border border-gray-300 font-mono font-black text-center">${rData.clinicVideo}</td>
                         ${summaryCells}
                     `;
                     tbody.appendChild(tr);
@@ -406,26 +600,30 @@
             let totalAgentsCount = Object.keys(droMap).reduce((sum, dro) => sum + (customAgentCounts[dro] !== undefined ? customAgentCounts[dro] : 5), 0);
             document.getElementById('kpiAgents').textContent = totalAgentsCount;
 
-            let totalGmeetAvgAll = totalAgentsCount > 0 ? (grandTotalGmeet / totalAgentsCount).toFixed(2) : "0.00";
-            let totalCasesAvgAll = totalAgentsCount > 0 ? (grandTotalCases / totalAgentsCount).toFixed(2) : "0.00";
+            let totalGmeetAvgAll = totalAgentsCount > 0 ? (grandTotalGmeet / totalAgentsCount / activeDays).toFixed(2) : "0.00";
+            let totalCasesAvgAll = totalAgentsCount > 0 ? (grandTotalCases / totalAgentsCount / activeDays).toFixed(2) : "0.00";
 
             const totalTr = document.createElement('tr');
-            totalTr.className = "navy-header text-white font-black text-base border-t-4 border-gray-900";
+            totalTr.className = "navy-header text-white font-black text-base border-t-2 border-slate-700";
             totalTr.innerHTML = `
-                <td class="p-4 border-2 border-gray-800 text-center font-black">TOTAL</td>
-                <td class="p-4 border-2 border-gray-800 text-center font-black"></td>
-                <td class="p-4 border-2 border-gray-800 text-center font-black">${grandTotalGmeet}</td>
-                <td class="p-4 border-2 border-gray-800 text-center font-black">${grandTotalCamp}</td>
-                <td class="p-4 border-2 border-gray-800 text-center font-black">${grandTotalGmeet}</td>
-                <td class="p-4 border-2 border-gray-800 text-center font-black">${grandTotalCases}</td>
-                <td class="p-4 border-2 border-gray-800 text-center font-black">${totalAgentsCount}</td>
-                <td class="p-4 border-2 border-gray-800 text-center font-black">${totalGmeetAvgAll}</td>
-                <td class="p-4 border-2 border-gray-800 text-center font-black">${totalCasesAvgAll}</td>
+                <td class="p-4 border border-slate-600 text-center font-black">TOTAL</td>
+                <td class="p-4 border border-slate-600 text-center font-black"></td>
+                <td class="p-4 border border-slate-600 text-center font-black">${grandTotalCamp}</td>
+                <td class="p-4 border border-slate-600 text-center font-black">${grandTotalGmeet}</td>
+                <td class="p-4 border border-slate-600 text-center font-black">${grandTotalCamp}</td>
+                <td class="p-4 border border-slate-600 text-center font-black">${grandTotalGmeet}</td>
+                <td class="p-4 border border-slate-600 text-center font-black">${grandTotalCases}</td>
+                <td class="p-4 border border-slate-600 text-center font-black">${totalAgentsCount}</td>
+                <td class="p-4 border border-slate-600 text-center font-black">${totalGmeetAvgAll}</td>
+                <td class="p-4 border border-slate-600 text-center font-black">${totalCasesAvgAll}</td>
             `;
             tbody.appendChild(totalTr);
 
             document.getElementById('rowCount').textContent = `Showing ${totalRowsDisplayed} regions`;
         }
+
+        populateRegionDropdown('');
+        renderDashboard();
     </script>
 </body>
 </html>
